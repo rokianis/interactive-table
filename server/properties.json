@@ -1,0 +1,73 @@
+{
+  "project": {
+    "name": "Sakai",
+    "description": "Modernūs namai šiuolaikiniam gyvenimui",
+    "totalUnits": 48,
+    "location": "Vilnius, Lietuva"
+  },
+  "tags": {
+    "6A0383A9": {
+      "id": 1,
+      "name": "Butas 05, korpusas U, 1 Aukštas",
+      "type": "butas",
+      "floors": 1,
+      "bedrooms": 2,
+      "bathrooms": 1,
+      "area": 52,
+      "price": 385000,
+      "currency": "EUR",
+      "status": "available",
+      "description": "Modernūs namai šiuolaikiniam gyvenimui",
+      "features": ["Balkonas", "Požeminė automobilių stovėjimo aikštelė", "Šildymas grindyse"],
+      "video": "/content/0519_video.mp4",
+      "floorplan": "/content/U1A1-05.png",
+      "gallery": [
+        "/content/c07.jpg",
+        "/content/C03_evening_02.jpg",
+        "/content/C03.1_sunrays.jpg"
+      ]
+    },
+    "8A66EEAC": {
+      "id": 2,
+      "name": "Butas 01, korpusas F, 1 Aukštas",
+      "type": "butas",
+      "floors": 2,
+      "bedrooms": 3,
+      "bathrooms": 2,
+      "area": 78,
+      "price": 299000,
+      "currency": "EUR",
+      "status": "available",
+      "description": "Erdvus butas su vaizdu į parką",
+      "features": ["Terasa", "2 balkonai", "Požeminė automobilių stovėjimo aikštelė", "Šildymas grindyse"],
+      "video": "/content/0519_video.mp4",
+      "floorplan": "/content/U1F1-01.png",
+      "gallery": [
+        "/content/c07.jpg",
+        "/content/C03_evening_02.jpg",
+        "/content/C03.1_sunrays.jpg"
+      ]
+    },
+    "DA873AAD": {
+      "id": 3,
+      "name": "Butas 04, korpusas F, 1 Aukštas",
+      "type": "butas",
+      "floors": 3,
+      "bedrooms": 4,
+      "bathrooms": 2,
+      "area": 95,
+      "price": 220000,
+      "currency": "EUR",
+      "status": "reserved",
+      "description": "Prabangus penthouse su panoraminiu vaizdu",
+      "features": ["Stogo terasa", "Panoraminis vaizdas", "2 parkavimo vietos", "Išmanusis namas"],
+      "video": "/content/0519_video.mp4",
+      "floorplan": "/content/U1D1-04.png",
+      "gallery": [
+        "/content/c07.jpg",
+        "/content/C03_evening_02.jpg",
+        "/content/C03.1_sunrays.jpg"
+      ]
+    }
+  }
+}

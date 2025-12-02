@@ -1,0 +1,5 @@
+node_modules/
+.claude/
+.history
+*.log
+.DS_Store

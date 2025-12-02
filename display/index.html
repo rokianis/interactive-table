@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sakai - Interaktyvus Buto Rodytojas</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --olive-dark: #2d3a2d;
+      --olive-medium: #4a5d4a;
+      --olive-light: #6b7f6b;
+      --olive-accent: #8fa68f;
+      --olive-highlight: #a8c4a8;
+      --bg-dark: #1a1f1a;
+      --bg-gradient-start: #1a1f1a;
+      --bg-gradient-end: #2d3a2d;
+      --text-primary: #e8efe8;
+      --text-secondary: rgba(232, 239, 232, 0.7);
+      --success: #7cb87c;
+      --price-color: #a8c4a8;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Waiting for Scan State */
+    .waiting-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .waiting-screen h1 {
+      font-size: 4rem;
+      margin-bottom: 0.5rem;
+      opacity: 0.95;
+      background: linear-gradient(135deg, var(--olive-accent) 0%, var(--olive-highlight) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+
+    .waiting-screen .subtitle {
+      font-size: 1.4rem;
+      opacity: 0.6;
+      margin-bottom: 3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+    }
+
+    .scan-indicator {
+      position: relative;
+      width: 250px;
+      height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scan-ring {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border: 4px solid var(--olive-medium);
+      border-radius: 50%;
+      animation: pulse-ring 2s ease-in-out infinite;
+    }
+
+    .scan-ring:nth-child(2) {
+      width: 80%;
+      height: 80%;
+      animation-delay: 0.3s;
+    }
+
+    .scan-ring:nth-child(3) {
+      width: 60%;
+      height: 60%;
+      animation-delay: 0.6s;
+    }
+
+    @keyframes pulse-ring {
+      0%, 100% { 
+        transform: scale(1); 
+        opacity: 0.3;
+        border-color: var(--olive-medium);
+      }
+      50% { 
+        transform: scale(1.05); 
+        opacity: 0.6;
+        border-color: var(--olive-accent);
+      }
+    }
+
+    .scan-icon {
+      font-size: 4rem;
+      z-index: 1;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .scan-hint {
+      margin-top: 3rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 2rem;
+      background: rgba(74, 93, 74, 0.2);
+      border: 1px solid var(--olive-medium);
+      border-radius: 50px;
+      font-size: 1.2rem;
+      opacity: 0.8;
+    }
+
+    .scan-hint .arrow {
+      animation: bounce 1s ease-in-out infinite;
+      color: var(--olive-accent);
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(5px); }
+    }
+
+    /* Content screens - hidden by default */
+    .content {
+      display: none !important;
+      height: 100vh;
+      width: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    .content.active {
+      display: block !important;
+      animation: slideIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideIn {
+      from { 
+        opacity: 0; 
+        transform: translateY(30px); 
+      }
+      to { 
+        opacity: 1; 
+        transform: translateY(0); 
+      }
+    }
+
+    /* Screen 1: Video View */
+    .screen1 .video-container {
+      width: 100%;
+      height: 100vh;
+      background: #000;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .screen1 video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .screen1 .property-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 2rem 3rem;
+      background: linear-gradient(transparent, rgba(26, 31, 26, 0.95));
+    }
+
+    .screen1 .brand-name {
+      font-size: 1.2rem;
+      color: var(--olive-accent);
+      text-transform: uppercase;
+      letter-spacing: 0.3em;
+      margin-bottom: 0.5rem;
+    }
+
+    .screen1 .property-name {
+      font-size: 2.5rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+
+    .screen1 .property-tagline {
+      font-size: 1.3rem;
+      opacity: 0.7;
+    }
+
+    /* Screen 2: Floor Plan & Stats */
+    .screen2.active {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      padding: 2rem;
+      height: 100vh;
+    }
+
+    .screen2 .floorplan-section {
+      background: rgba(74, 93, 74, 0.15);
+      border: 1px solid var(--olive-medium);
+      border-radius: 20px;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .screen2 .floorplan-section img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+
+    .screen2 .stats-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .screen2 .property-header {
+      text-align: center;
+      padding: 1.5rem;
+      background: rgba(74, 93, 74, 0.15);
+      border: 1px solid var(--olive-medium);
+      border-radius: 20px;
+    }
+
+    .screen2 .property-header .brand {
+      font-size: 0.9rem;
+      color: var(--olive-accent);
+      text-transform: uppercase;
+      letter-spacing: 0.3em;
+      margin-bottom: 0.5rem;
+    }
+
+    .screen2 .property-header h1 {
+      font-size: 2.2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .screen2 .property-header .price {
+      font-size: 2.2rem;
+      color: var(--price-color);
+      font-weight: bold;
+    }
+
+    .screen2 .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      flex: 1;
+    }
+
+    .screen2 .stat-card {
+      background: rgba(74, 93, 74, 0.15);
+      border: 1px solid var(--olive-medium);
+      border-radius: 20px;
+      padding: 1.5rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .screen2 .stat-card:hover {
+      transform: translateY(-5px);
+      background: rgba(74, 93, 74, 0.25);
+      border-color: var(--olive-accent);
+    }
+
+    .screen2 .stat-card .icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .screen2 .stat-card .value {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: var(--olive-highlight);
+    }
+
+    .screen2 .stat-card .label {
+      font-size: 1rem;
+      opacity: 0.7;
+      margin-top: 0.3rem;
+    }
+
+    .screen2 .status-badge {
+      position: fixed;
+      top: 2rem;
+      right: 2rem;
+      padding: 0.5rem 1.5rem;
+      border-radius: 50px;
+      font-weight: bold;
+      text-transform: uppercase;
+      font-size: 1rem;
+      z-index: 10;
+    }
+
+    .screen2 .status-badge.available { background: var(--success); color: var(--bg-dark); }
+    .screen2 .status-badge.reserved { background: #c9a227; color: var(--bg-dark); }
+    .screen2 .status-badge.sold { background: #a85454; }
+
+    .screen2 .features-row {
+      background: rgba(74, 93, 74, 0.15);
+      border: 1px solid var(--olive-medium);
+      border-radius: 20px;
+      padding: 1.5rem;
+    }
+
+    .screen2 .features-row h3 {
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+      opacity: 0.7;
+    }
+
+    .screen2 .feature-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+
+    .screen2 .feature-tag {
+      background: rgba(143, 166, 143, 0.3);
+      border: 1px solid var(--olive-light);
+      padding: 0.5rem 1.2rem;
+      border-radius: 50px;
+      font-size: 1rem;
+    }
+
+    /* Screen 3: Image Gallery */
+    .screen3 {
+      height: 100vh;
+      width: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      overflow: hidden;
+      background: var(--bg-dark);
+    }
+
+    .screen3 .gallery-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .screen3 .gallery-image {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    .screen3 .gallery-image.active {
+      opacity: 1;
+    }
+
+    .screen3 .gallery-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .screen3 .gallery-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 2rem 3rem;
+      background: linear-gradient(transparent, rgba(26, 31, 26, 0.9));
+      z-index: 5;
+    }
+
+    .screen3 .gallery-brand {
+      font-size: 1rem;
+      color: var(--olive-accent);
+      text-transform: uppercase;
+      letter-spacing: 0.3em;
+      margin-bottom: 0.5rem;
+    }
+
+    .screen3 .gallery-title {
+      font-size: 2rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+
+    .screen3 .gallery-caption {
+      font-size: 1.2rem;
+      opacity: 0.7;
+    }
+
+    .screen3 .gallery-dots {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 0.8rem;
+      z-index: 10;
+    }
+
+    .screen3 .gallery-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--olive-medium);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .screen3 .gallery-dot.active {
+      background: var(--olive-highlight);
+      transform: scale(1.2);
+    }
+
+    /* Connection status */
+    .connection-status {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      opacity: 0.5;
+      z-index: 100;
+    }
+
+    .connection-status .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #a85454;
+    }
+
+    .connection-status .dot.connected { background: var(--success); }
+
+    /* Success flash animation */
+    .success-flash {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(124, 184, 124, 0.3);
+      z-index: 999;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .success-flash.active {
+      animation: flash 0.5s ease;
+    }
+
+    @keyframes flash {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Success Flash -->
+  <div id="success-flash" class="success-flash"></div>
+
+  <!-- Waiting for Scan Screen -->
+  <div id="waiting" class="waiting-screen">
+    <h1>SAKAI</h1>
+    <p class="subtitle">Interaktyvus buto rodytojas</p>
+    <div class="scan-indicator">
+      <div class="scan-ring"></div>
+      <div class="scan-ring"></div>
+      <div class="scan-ring"></div>
+      <div class="scan-icon">🏠</div>
+    </div>
+    <div class="scan-hint">
+      <span class="arrow">↓</span>
+      <span>Padėkite modelį ant skenerio</span>
+      <span class="arrow">↓</span>
+    </div>
+  </div>
+
+  <!-- Screen 1: Video -->
+  <div id="screen1" class="content screen1">
+    <div class="video-container">
+      <video id="property-video" loop muted playsinline>
+        <source src="/content/0519_video.mp4" type="video/mp4">
+      </video>
+      <div class="property-overlay">
+        <div class="brand-name">SAKAI</div>
+        <div class="property-name" id="video-property-name">Butas 05, korpusas U, 1 Aukštas</div>
+        <div class="property-tagline" id="video-tagline">Modernūs namai šiuolaikiniam gyvenimui</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 2: Floor Plan & Stats -->
+  <div id="screen2" class="content screen2">
+    <div class="status-badge available" id="property-status">Laisvas</div>
+    
+    <div class="floorplan-section">
+      <img src="/content/U1A1-05.png" alt="Planai" id="floorplan-image">
+    </div>
+    
+    <div class="stats-section">
+      <div class="property-header">
+        <div class="brand">SAKAI</div>
+        <h1 id="property-name">Butas 05, korpusas U, 1 Aukštas</h1>
+        <div class="price" id="property-price">€185,000</div>
+      </div>
+      
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="icon">🛏️</div>
+          <div class="value" id="property-bedrooms">2</div>
+          <div class="label">Miegamieji</div>
+        </div>
+        <div class="stat-card">
+          <div class="icon">🚿</div>
+          <div class="value" id="property-bathrooms">1</div>
+          <div class="label">Vonios kambariai</div>
+        </div>
+        <div class="stat-card">
+          <div class="icon">📐</div>
+          <div class="value" id="property-area">52m²</div>
+          <div class="label">Plotas</div>
+        </div>
+        <div class="stat-card">
+          <div class="icon">🏢</div>
+          <div class="value" id="property-floors">1</div>
+          <div class="label">Aukštas</div>
+        </div>
+      </div>
+      
+      <div class="features-row">
+        <h3>Ypatybės</h3>
+        <div class="feature-list" id="property-features">
+          <span class="feature-tag">Balkonas</span>
+          <span class="feature-tag">Požeminė automobilių stovėjimo aikštelė</span>
+          <span class="feature-tag">Šildymas grindyse</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 3: Image Gallery -->
+  <div id="screen3" class="content screen3">
+    <div class="gallery-container">
+      <div class="gallery-image active" data-index="0">
+        <img src="/content/c07.jpg" alt="Galerijos nuotrauka 1">
+      </div>
+      <div class="gallery-image" data-index="1">
+        <img src="/content/C03_evening_02.jpg" alt="Galerijos nuotrauka 2">
+      </div>
+      <div class="gallery-image" data-index="2">
+        <img src="/content/C03.1_sunrays.jpg" alt="Galerijos nuotrauka 3">
+      </div>
+      
+      <div class="gallery-overlay">
+        <div class="gallery-brand">SAKAI</div>
+        <div class="gallery-title" id="gallery-title">Butas 05, korpusas U, 1 Aukštas</div>
+        <div class="gallery-caption" id="gallery-caption">Modernūs namai šiuolaikiniam gyvenimui</div>
+      </div>
+      
+      <div class="gallery-dots">
+        <div class="gallery-dot active" data-index="0"></div>
+        <div class="gallery-dot" data-index="1"></div>
+        <div class="gallery-dot" data-index="2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connection Status -->
+  <div class="connection-status">
+    <span class="dot" id="status-dot"></span>
+    <span id="status-text">Atsijungęs</span>
+  </div>
+
+  <script>
+    // Configuration
+    const params = new URLSearchParams(window.location.search);
+    const displayId = params.get('display') || 'screen1';
+    
+    console.log('Display ID:', displayId);
+    
+    // Elements
+    const waiting = document.getElementById('waiting');
+    const screen1 = document.getElementById('screen1');
+    const screen2 = document.getElementById('screen2');
+    const screen3 = document.getElementById('screen3');
+    const statusDot = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+    const successFlash = document.getElementById('success-flash');
+    const propertyVideo = document.getElementById('property-video');
+    
+    // Gallery state
+    let galleryInterval = null;
+    let currentGalleryIndex = 0;
+    const galleryImages = document.querySelectorAll('.gallery-image');
+    const galleryDots = document.querySelectorAll('.gallery-dot');
+    
+    // Sounds - using Web Audio API
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playTone(frequency, duration, type = 'sine') {
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator.frequency.value = frequency;
+      oscillator.type = type;
+      
+      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+      
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + duration);
+    }
+    
+    function playSuccessSound() {
+      playTone(523.25, 0.15);
+      setTimeout(() => playTone(659.25, 0.15), 100);
+      setTimeout(() => playTone(783.99, 0.3), 200);
+    }
+    
+    function playRemoveSound() {
+      playTone(440, 0.2);
+      setTimeout(() => playTone(349.23, 0.3), 150);
+    }
+
+    // Gallery functions
+    function showGalleryImage(index) {
+      galleryImages.forEach((img, i) => {
+        img.classList.toggle('active', i === index);
+      });
+      galleryDots.forEach((dot, i) => {
+        dot.classList.toggle('active', i === index);
+      });
+      currentGalleryIndex = index;
+    }
+    
+    function nextGalleryImage() {
+      const nextIndex = (currentGalleryIndex + 1) % galleryImages.length;
+      showGalleryImage(nextIndex);
+    }
+    
+    function startGalleryRotation() {
+      stopGalleryRotation();
+      galleryInterval = setInterval(nextGalleryImage, 4000);
+    }
+    
+    function stopGalleryRotation() {
+      if (galleryInterval) {
+        clearInterval(galleryInterval);
+        galleryInterval = null;
+      }
+    }
+    
+    // Add click handlers to gallery dots
+    galleryDots.forEach((dot, index) => {
+      dot.addEventListener('click', () => {
+        showGalleryImage(index);
+        startGalleryRotation();
+      });
+    });
+
+    // State
+    let currentProperty = null;
+    let isShowingProperty = false;
+
+    // WebSocket connection
+    let ws = null;
+    let reconnectInterval = null;
+
+    function connect() {
+      const wsUrl = `ws://${window.location.host}?display=${displayId}`;
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        console.log('Connected to server');
+        statusDot.classList.add('connected');
+        statusText.textContent = `Prisijungta (${displayId})`;
+        if (reconnectInterval) {
+          clearInterval(reconnectInterval);
+          reconnectInterval = null;
+        }
+      };
+
+      ws.onclose = () => {
+        console.log('Disconnected from server');
+        statusDot.classList.remove('connected');
+        statusText.textContent = 'Atsijungęs';
+        if (!reconnectInterval) {
+          reconnectInterval = setInterval(connect, 3000);
+        }
+      };
+
+      ws.onerror = (err) => {
+        console.error('WebSocket error:', err);
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        handleMessage(data);
+      };
+    }
+
+    function handleMessage(data) {
+      console.log('Received:', data);
+
+      switch (data.event) {
+        case 'TAG_PLACED':
+          showProperty(data.property);
+          break;
+        case 'TAG_REMOVED':
+          showWaiting();
+          break;
+        case 'CONNECTED':
+          if (data.property) {
+            showProperty(data.property);
+          } else {
+            showWaiting();
+          }
+          break;
+      }
+    }
+
+    function showProperty(property) {
+      if (!property) return;
+      
+      // Resume audio context
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+      
+      // Play success sound and flash
+      playSuccessSound();
+      successFlash.classList.add('active');
+      setTimeout(() => successFlash.classList.remove('active'), 500);
+      
+      currentProperty = property;
+      isShowingProperty = true;
+      
+      // Hide waiting screen
+      waiting.style.display = 'none';
+      
+      // Hide all screens first
+      screen1.classList.remove('active');
+      screen2.classList.remove('active');
+      screen3.classList.remove('active');
+
+      // Screen 1: Video
+      if (displayId === 'screen1') {
+        screen1.classList.add('active');
+        document.getElementById('video-property-name').textContent = property.name;
+        document.getElementById('video-tagline').textContent = property.description || 'Modernūs namai šiuolaikiniam gyvenimui';
+        
+        if (property.video) {
+          propertyVideo.querySelector('source').src = property.video;
+          propertyVideo.load();
+        }
+        propertyVideo.play().catch(e => console.log('Video autoplay blocked:', e));
+      }
+
+      // Screen 2: Floor Plan & Stats
+      if (displayId === 'screen2') {
+        screen2.classList.add('active');
+        document.getElementById('property-name').textContent = property.name;
+        document.getElementById('property-price').textContent = 
+          `€${property.price?.toLocaleString() || 'N/A'}`;
+        document.getElementById('property-floors').textContent = property.floors || '-';
+        document.getElementById('property-bedrooms').textContent = property.bedrooms || '-';
+        document.getElementById('property-bathrooms').textContent = property.bathrooms || '-';
+        document.getElementById('property-area').textContent = `${property.area || '-'}m²`;
+        
+        if (property.floorplan) {
+          document.getElementById('floorplan-image').src = property.floorplan;
+        }
+        
+        const statusEl = document.getElementById('property-status');
+        const statusMap = {
+          'available': 'Laisvas',
+          'reserved': 'Rezervuotas',
+          'sold': 'Parduotas'
+        };
+        statusEl.textContent = statusMap[property.status] || 'Laisvas';
+        statusEl.className = `status-badge ${property.status || 'available'}`;
+        
+        const featuresEl = document.getElementById('property-features');
+        featuresEl.innerHTML = (property.features || [])
+          .map(f => `<span class="feature-tag">${f}</span>`)
+          .join('');
+      }
+
+      // Screen 3: Gallery
+      if (displayId === 'screen3') {
+        screen3.classList.add('active');
+        document.getElementById('gallery-title').textContent = property.name;
+        document.getElementById('gallery-caption').textContent = property.description || 'Modernūs namai šiuolaikiniam gyvenimui';
+        
+        if (property.gallery && property.gallery.length > 0) {
+          galleryImages.forEach((img, i) => {
+            if (property.gallery[i]) {
+              img.querySelector('img').src = property.gallery[i];
+            }
+          });
+        }
+        
+        showGalleryImage(0);
+        startGalleryRotation();
+      }
+    }
+
+    function showWaiting() {
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+      
+      if (isShowingProperty) {
+        playRemoveSound();
+      }
+      
+      currentProperty = null;
+      isShowingProperty = false;
+      
+      propertyVideo.pause();
+      stopGalleryRotation();
+      
+      screen1.classList.remove('active');
+      screen2.classList.remove('active');
+      screen3.classList.remove('active');
+      
+      waiting.style.display = 'flex';
+    }
+
+    showWaiting();
+    connect();
+
+    document.addEventListener('click', () => {
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+      propertyVideo.muted = false;
+    }, { once: true });
+  </script>
+</body>
+</html>

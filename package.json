@@ -1,0 +1,17 @@
+{
+  "name": "interactive-table",
+  "version": "1.0.0",
+  "description": "Interactive Real Estate Display Table with NFC/RFID",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.2",
+    "serialport": "^12.0.0"
+  },
+  "author": "",
+  "license": "MIT"
+}
